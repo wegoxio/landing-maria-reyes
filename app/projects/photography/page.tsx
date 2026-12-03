@@ -5,6 +5,7 @@ import { HeroShell } from "@/components/Hero/hero-shell";
 import { PhotographyGallerySection } from "@/components/project/photography/photography-gallery-section";
 import { PhotographySeriesSection } from "@/components/project/photography/photography-series-section";
 import { pageMetadata } from "@/app/seo";
+import { getPhotographyContent } from "@/services/catalog/collections";
 
 export const metadata: Metadata = pageMetadata({
   path: "/projects/photography",
@@ -13,7 +14,27 @@ export const metadata: Metadata = pageMetadata({
     "Diez series fotográficas de María del Carmen Reyes: paisajes, encuentros y vida cotidiana vistas desde una mirada propia.",
 });
 
-export default function PhotographyPage() {
+/*
+ * Esta página **espera** al catálogo: las series y sus fotos son su
+ * contenido, así que no hay nada que enseñar antes de leerlo.
+ *
+ * Sin esto, Next avisa en desarrollo de que la navegación a la ruta no puede
+ * ser instantánea. La alternativa —envolver la lectura en un `<Suspense>`—
+ * haría que la galería apareciese después del resto de la página, que es
+ * justo lo que no se quiere en una landing.
+ *
+ * `instant = false` no cambia cómo se construye la página: sigue siendo
+ * estática y sigue entregando el HTML entero.
+ */
+export const instant = false;
+
+export default async function PhotographyPage() {
+  /*
+   * Las series y sus fotos vienen del catálogo. Si el catálogo no se puede
+   * leer, se pinta la galería de respaldo: la página no se queda nunca vacía.
+   */
+  const { series, index, counterText } = await getPhotographyContent();
+
   return (
     <main className="flex min-h-screen w-full flex-col">
       <HeroShell />
@@ -47,8 +68,8 @@ export default function PhotographyPage() {
           },
         ]}
       />
-      <PhotographySeriesSection />
-      <PhotographyGallerySection />
+      <PhotographySeriesSection items={index} counterText={counterText} />
+      <PhotographyGallerySection series={series} />
       <FooterSection />
     </main>
   );
