@@ -8,11 +8,10 @@ import {
   SectionTitle,
 } from "@/components/Typography/typography";
 
-export interface SeriesItem {
-  id: string;
-  name: string;
-  href: string; // Enlace hacia la serie o galería específica
-}
+import { PHOTO_SERIES_INDEX_FALLBACK } from "@/components/project/photography/photography-data";
+import type { SeriesItem } from "@/components/project/photography/photography-types";
+
+export type { SeriesItem } from "@/components/project/photography/photography-types";
 
 interface PhotographySeriesSectionProps {
   id?: string;
@@ -22,27 +21,6 @@ interface PhotographySeriesSectionProps {
   items?: SeriesItem[];
 }
 
-const DEFAULT_ITEMS: SeriesItem[] = [
-  { id: "araya", name: "Araya", href: "#araya" },
-  { id: "paria", name: "Paria", href: "#paria" },
-  {
-    id: "hato-las-caretas",
-    name: "Hato Las Caretas",
-    href: "#hato-las-caretas",
-  },
-  { id: "atacama-uyuni", name: "Atacama / Uyuni", href: "#atacama-uyuni" },
-  { id: "japon-invierno", name: "Japón · Invierno", href: "#japon-invierno" },
-  { id: "utah", name: "Utah", href: "#utah" },
-  { id: "cueva-fantasma", name: "Cueva del Fantasma", href: "#cueva-del-fantasma" },
-  { id: "hawaii", name: "Hawaii", href: "#hawaii" },
-  {
-    id: "isla-pascua-patagonia",
-    name: "Isla de Pascua / Patagonia",
-    href: "#isla-de-pascua-patagonia",
-  },
-  { id: "turquia", name: "Turquía", href: "#turquia" },
-];
-
 const DEFAULT_LINES = [<span key="1">Series fotográficas</span>];
 
 export function PhotographySeriesSection({
@@ -50,7 +28,7 @@ export function PhotographySeriesSection({
   breadcrumb = "Inicio   /   Proyectos   /   Fotografía",
   title = DEFAULT_LINES,
   counterText = "120 imágenes · 10 series · Selecciona un destino para explorar la galería.",
-  items = DEFAULT_ITEMS,
+  items = PHOTO_SERIES_INDEX_FALLBACK,
 }: PhotographySeriesSectionProps) {
   return (
     <section id={id} className="w-full bg-white pt-12 pb-20 md:pt-16 md:pb-28">
