@@ -3,21 +3,25 @@
  *
  * `technicalSheet` reproduce la ficha técnica de la obra: dimensiones,
  * material, técnica y año. Se muestran al voltear la card.
+ *
+ * Cada dato es opcional: una obra puede no tener ficha, y una ficha puede
+ * tener sólo alguna de sus partes —cuando la ficha llega del catálogo, cada
+ * dato es un metadato y puede faltar el que sea.
  */
 export interface SculptureDimensions {
   /** Alto de la pieza. */
-  height: string;
+  height?: string;
   /** Ancho de la pieza. */
-  width: string;
+  width?: string;
   /** Profundidad de la pieza. */
-  depth: string;
+  depth?: string;
 }
 
 export interface SculptureTechnicalSheet {
   dimensions: SculptureDimensions;
-  material: string;
-  technique: string;
-  year: string;
+  material?: string;
+  technique?: string;
+  year?: string;
 }
 
 export interface SculptureItem {
