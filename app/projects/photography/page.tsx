@@ -5,50 +5,60 @@ import { HeroShell } from "@/components/Hero/hero-shell";
 import { PhotographyGallerySection } from "@/components/project/photography/photography-gallery-section";
 import { PhotographySeriesSection } from "@/components/project/photography/photography-series-section";
 import { pageMetadata } from "@/app/seo";
+import projectPages from "@/data/projects/pages.json";
+import { getPhotographySeries } from "@/services/cataloguer/projects";
+
+const project = projectPages.photography;
 
 export const metadata: Metadata = pageMetadata({
-  path: "/projects/photography",
-  title: "Fotografía",
-  description:
-    "Diez series fotográficas de María del Carmen Reyes: paisajes, encuentros y vida cotidiana vistas desde una mirada propia.",
+  ...project.metadata,
 });
 
-export default function PhotographyPage() {
+export const instant = false;
+
+export default async function PhotographyPage() {
+  const series = await getPhotographySeries();
+  const navigationItems = series.map((item) => ({
+    id: item.id,
+    name: item.title,
+    href: `#${item.id}`,
+  }));
+  const imageCount = series.reduce((total, item) => total + item.photos.length, 0);
   return (
     <main className="flex min-h-screen w-full flex-col">
       <HeroShell />
       <HeroSection
-        id="fotografia-hero"
-        tagline="PROYECTOS · FOTOGRAFÍA"
+        id={project.hero.id}
+        tagline={project.hero.tagline}
         showTaglineLine={true}
         darkBackground={true}
         fullBackgroundImage={true}
         lightTaglineOnDark={true}
-        lines={[
-          <span key="1" className="text-white">
-            Una mirada
-          </span>,
-          <span key="2" className="text-white">
-            al mundo
-          </span>,
-          <span key="3" className="italic text-white">
-            en imágenes
-          </span>,
-        ]}
-        description="Paisajes, encuentros y vida cotidiana. Diez series para recorrer distintas formas de mirar el mundo."
-        imageSrc="/images/project/photography/hero-photograph.jpg"
-        imageAlt="Una mirada al mundo en imágenes"
+        lines={project.hero.lines.map((line) => (
+          <span
+            key={line.text}
+            className={line.emphasis ? "italic text-white" : "text-white"}
+          >
+            {line.text}
+          </span>
+        ))}
+        description={project.hero.description}
+        imageSrc={project.hero.imageSrc}
+        imageAlt={project.hero.imageAlt}
         actions={[
           {
             kind: "hash",
-            href: "#galeria",
-            label: "Ver galería",
+            href: project.hero.action.href as `#${string}`,
+            label: project.hero.action.label,
             variant: "outline",
           },
         ]}
       />
-      <PhotographySeriesSection />
-      <PhotographyGallerySection />
+      <PhotographySeriesSection
+        items={navigationItems}
+        counterText={`${imageCount} imágenes · ${series.length} series · ${project.seriesNavigation.prompt}`}
+      />
+      <PhotographyGallerySection series={series} />
       <FooterSection />
     </main>
   );

@@ -9,37 +9,40 @@ import { HeroMediaBand } from "@/components/Hero/hero-media-band";
 import { SculptureDetailsSection } from "@/components/project/sculptures/sculpture-details-section";
 import { SculptureFlipProvider } from "@/components/project/sculptures/sculpture-flip-context";
 import { pageMetadata } from "@/app/seo";
+import projectPages from "@/data/projects/pages.json";
+import { getSculptures } from "@/services/cataloguer/projects";
+
+const project = projectPages.sculptures;
 
 export const metadata: Metadata = pageMetadata({
-  path: "/projects/sculptures",
-  title: "Esculturas",
-  description:
-    "Colección de esculturas de María del Carmen Reyes Garrido: volúmenes, curvas y vacíos que exploran la forma y su relación con la luz.",
+  ...project.metadata,
 });
 
-export default function SculpturesPage() {
+export const instant = false;
+
+export default async function SculpturesPage() {
+  const sculptures = await getSculptures();
   return (
     <main className="flex min-h-screen w-full flex-col">
       <HeroShell />
       <HeroSection
-        id="esculturas-hero"
-        tagline="ESCULTURAS"
+        id={project.hero.id}
+        tagline={project.hero.tagline}
         showTaglineLine={true}
-        lines={[
-          <span key="1">Materia en</span>,
-          <span key="2" className="italic text-rust">
-            movimiento
-          </span>,
-        ]}
-        description="Volúmenes, curvas y vacíos. Una colección de esculturas que explora la forma y su relación con la luz, presentada a través de suas distintas texturas y siluetas."
-        imageSrc="/images/landing/hero-escultura.jpg"
-        imageAlt="Escultura en tonos verdosos de María del Carmen Reyes Garrido"
+        lines={project.hero.lines.map((line) => (
+          <span key={line.text} className={line.emphasis ? "italic text-rust" : undefined}>
+            {line.text}
+          </span>
+        ))}
+        description={project.hero.description}
+        imageSrc={project.hero.imageSrc}
+        imageAlt={project.hero.imageAlt}
         darkBackground={false}
         actions={[
           {
             kind: "hash",
-            href: "#coleccion-esculturas",
-            label: "Explorar esculturas",
+            href: project.hero.action.href as `#${string}`,
+            label: project.hero.action.label,
             variant: "solid",
           },
         ]}
@@ -51,10 +54,13 @@ export default function SculpturesPage() {
         colección y el botón "Ver obra" de abajo necesitan hablar.
       */}
       <SculptureFlipProvider>
-        <SculpturesGridSection gradientRule={<GradientRule className="h-3!" />} />
+        <SculpturesGridSection
+          items={sculptures}
+          gradientRule={<GradientRule className="h-3!" />}
+        />
         <HeroMediaBand
-          imageSrc="/images/landing/hero-escultura.jpg"
-          imageAlt="Escultura de María del Carmen Reyes Garrido"
+          imageSrc={project.mediaBand.imageSrc}
+          imageAlt={project.mediaBand.imageAlt}
           gradientRule={<GradientRule className="h-3!" />}
         />
         <SculptureDetailsSection />

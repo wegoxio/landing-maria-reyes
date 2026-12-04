@@ -7,6 +7,8 @@ import {
   LeadText,
   SectionTitle,
 } from "@/components/Typography/typography";
+import photographyData from "@/data/projects/photography.json";
+import projectPages from "@/data/projects/pages.json";
 
 export interface SeriesItem {
   id: string;
@@ -22,34 +24,24 @@ interface PhotographySeriesSectionProps {
   items?: SeriesItem[];
 }
 
-const DEFAULT_ITEMS: SeriesItem[] = [
-  { id: "araya", name: "Araya", href: "#araya" },
-  { id: "paria", name: "Paria", href: "#paria" },
-  {
-    id: "hato-las-caretas",
-    name: "Hato Las Caretas",
-    href: "#hato-las-caretas",
-  },
-  { id: "atacama-uyuni", name: "Atacama / Uyuni", href: "#atacama-uyuni" },
-  { id: "japon-invierno", name: "Japón · Invierno", href: "#japon-invierno" },
-  { id: "utah", name: "Utah", href: "#utah" },
-  { id: "cueva-fantasma", name: "Cueva del Fantasma", href: "#cueva-del-fantasma" },
-  { id: "hawaii", name: "Hawaii", href: "#hawaii" },
-  {
-    id: "isla-pascua-patagonia",
-    name: "Isla de Pascua / Patagonia",
-    href: "#isla-de-pascua-patagonia",
-  },
-  { id: "turquia", name: "Turquía", href: "#turquia" },
-];
+const DEFAULT_ITEMS: SeriesItem[] = photographyData.map(({ id, title }) => ({
+  id,
+  name: title,
+  href: `#${id}`,
+}));
 
-const DEFAULT_LINES = [<span key="1">Series fotográficas</span>];
+const navigation = projectPages.photography.seriesNavigation;
+const totalImages = photographyData.reduce(
+  (total, series) => total + series.photos.length,
+  0,
+);
+const DEFAULT_LINES = [<span key="1">{navigation.title}</span>];
 
 export function PhotographySeriesSection({
-  id = "series-fotograficas",
-  breadcrumb = "Inicio   /   Proyectos   /   Fotografía",
+  id = navigation.id,
+  breadcrumb = navigation.breadcrumb,
   title = DEFAULT_LINES,
-  counterText = "120 imágenes · 10 series · Selecciona un destino para explorar la galería.",
+  counterText = `${totalImages} imágenes · ${photographyData.length} series · ${navigation.prompt}`,
   items = DEFAULT_ITEMS,
 }: PhotographySeriesSectionProps) {
   return (
