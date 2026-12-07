@@ -7,6 +7,8 @@ import {
   LeadText,
   SectionTitle,
 } from "@/components/Typography/typography";
+import photographyData from "@/data/projects/photography.json";
+import projectPages from "@/data/projects/pages.json";
 
 import { PHOTO_SERIES_INDEX_FALLBACK } from "@/components/project/photography/photography-data";
 import type { SeriesItem } from "@/components/project/photography/photography-types";
@@ -21,14 +23,25 @@ interface PhotographySeriesSectionProps {
   items?: SeriesItem[];
 }
 
-const DEFAULT_LINES = [<span key="1">Series fotográficas</span>];
+const DEFAULT_ITEMS: SeriesItem[] = photographyData.map(({ id, title }) => ({
+  id,
+  name: title,
+  href: `#${id}`,
+}));
+
+const navigation = projectPages.photography.seriesNavigation;
+const totalImages = photographyData.reduce(
+  (total, series) => total + series.photos.length,
+  0,
+);
+const DEFAULT_LINES = [<span key="1">{navigation.title}</span>];
 
 export function PhotographySeriesSection({
-  id = "series-fotograficas",
-  breadcrumb = "Inicio   /   Proyectos   /   Fotografía",
+  id = navigation.id,
+  breadcrumb = navigation.breadcrumb,
   title = DEFAULT_LINES,
-  counterText = "120 imágenes · 10 series · Selecciona un destino para explorar la galería.",
-  items = PHOTO_SERIES_INDEX_FALLBACK,
+  counterText = `${totalImages} imágenes · ${photographyData.length} series · ${navigation.prompt}`,
+  items = DEFAULT_ITEMS,
 }: PhotographySeriesSectionProps) {
   return (
     <section id={id} className="w-full bg-white pt-12 pb-20 md:pt-16 md:pb-28">

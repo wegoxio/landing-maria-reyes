@@ -1,0 +1,63 @@
+{
+  "sculptures": {
+    "metadata": {
+      "path": "/projects/sculptures",
+      "title": "Esculturas",
+      "description": "Colección de esculturas de María del Carmen Reyes Garrido: volúmenes, curvas y vacíos que exploran la forma y su relación con la luz."
+    },
+    "hero": {
+      "id": "esculturas-hero",
+      "tagline": "ESCULTURAS",
+      "lines": [
+        { "text": "Materia en", "emphasis": false },
+        { "text": "movimiento", "emphasis": true }
+      ],
+      "description": "Volúmenes, curvas y vacíos. Una colección de esculturas que explora la forma y su relación con la luz, presentada a través de sus distintas texturas y siluetas.",
+      "imageSrc": "/images/landing/hero-escultura.jpg",
+      "imageAlt": "Escultura en tonos verdosos de María del Carmen Reyes Garrido",
+      "action": {
+        "href": "#coleccion-esculturas",
+        "label": "Explorar esculturas"
+      }
+    },
+    "mediaBand": {
+      "imageSrc": "/images/landing/hero-escultura.jpg",
+      "imageAlt": "Escultura de María del Carmen Reyes Garrido"
+    },
+    "collection": {
+      "id": "coleccion-esculturas",
+      "badge": "ESCULTURA · COLECCIÓN",
+      "eyebrow": "OBRA",
+      "title": "Colección de esculturas"
+    }
+  },
+  "photography": {
+    "metadata": {
+      "path": "/projects/photography",
+      "title": "Fotografía",
+      "description": "Diez series fotográficas de María del Carmen Reyes: paisajes, encuentros y vida cotidiana vistas desde una mirada propia."
+    },
+    "hero": {
+      "id": "fotografia-hero",
+      "tagline": "PROYECTOS · FOTOGRAFÍA",
+      "lines": [
+        { "text": "Una mirada", "emphasis": false },
+        { "text": "al mundo", "emphasis": false },
+        { "text": "en imágenes", "emphasis": true }
+      ],
+      "description": "Paisajes, encuentros y vida cotidiana. Diez series para recorrer distintas formas de mirar el mundo.",
+      "imageSrc": "/images/project/photography/hero-photograph.jpg",
+      "imageAlt": "Una mirada al mundo en imágenes",
+      "action": {
+        "href": "#galeria",
+        "label": "Ver galería"
+      }
+    },
+    "seriesNavigation": {
+      "id": "series-fotograficas",
+      "breadcrumb": "Inicio   /   Proyectos   /   Fotografía",
+      "title": "Series fotográficas",
+      "prompt": "Selecciona un destino para explorar la galería."
+    }
+  }
+}

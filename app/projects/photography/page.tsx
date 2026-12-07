@@ -5,70 +5,59 @@ import { HeroShell } from "@/components/Hero/hero-shell";
 import { PhotographyGallerySection } from "@/components/project/photography/photography-gallery-section";
 import { PhotographySeriesSection } from "@/components/project/photography/photography-series-section";
 import { pageMetadata } from "@/app/seo";
-import { getPhotographyContent } from "@/services/catalog/collections";
+import projectPages from "@/data/projects/pages.json";
+import { getPhotographySeries } from "@/services/cataloguer/projects";
+
+const project = projectPages.photography;
 
 export const metadata: Metadata = pageMetadata({
-  path: "/projects/photography",
-  title: "Fotografía",
-  description:
-    "Diez series fotográficas de María del Carmen Reyes: paisajes, encuentros y vida cotidiana vistas desde una mirada propia.",
+  ...project.metadata,
 });
 
-/*
- * Esta página **espera** al catálogo: las series y sus fotos son su
- * contenido, así que no hay nada que enseñar antes de leerlo.
- *
- * Sin esto, Next avisa en desarrollo de que la navegación a la ruta no puede
- * ser instantánea. La alternativa —envolver la lectura en un `<Suspense>`—
- * haría que la galería apareciese después del resto de la página, que es
- * justo lo que no se quiere en una landing.
- *
- * `instant = false` no cambia cómo se construye la página: sigue siendo
- * estática y sigue entregando el HTML entero.
- */
 export const instant = false;
 
 export default async function PhotographyPage() {
-  /*
-   * Las series y sus fotos vienen del catálogo. Si el catálogo no se puede
-   * leer, se pinta la galería de respaldo: la página no se queda nunca vacía.
-   */
-  const { series, index, counterText } = await getPhotographyContent();
-
+  const series = await getPhotographySeries();
+  const navigationItems = series.map((item) => ({
+    id: item.id,
+    name: item.title,
+    href: `#${item.id}`,
+  }));
+  const imageCount = series.reduce((total, item) => total + item.photos.length, 0);
   return (
     <main className="flex min-h-screen w-full flex-col">
       <HeroShell />
       <HeroSection
-        id="fotografia-hero"
-        tagline="PROYECTOS · FOTOGRAFÍA"
+        id={project.hero.id}
+        tagline={project.hero.tagline}
         showTaglineLine={true}
         darkBackground={true}
         fullBackgroundImage={true}
         lightTaglineOnDark={true}
-        lines={[
-          <span key="1" className="text-white">
-            Una mirada
-          </span>,
-          <span key="2" className="text-white">
-            al mundo
-          </span>,
-          <span key="3" className="italic text-white">
-            en imágenes
-          </span>,
-        ]}
-        description="Paisajes, encuentros y vida cotidiana. Diez series para recorrer distintas formas de mirar el mundo."
-        imageSrc="/images/project/photography/hero-photograph.jpg"
-        imageAlt="Una mirada al mundo en imágenes"
+        lines={project.hero.lines.map((line) => (
+          <span
+            key={line.text}
+            className={line.emphasis ? "italic text-white" : "text-white"}
+          >
+            {line.text}
+          </span>
+        ))}
+        description={project.hero.description}
+        imageSrc={project.hero.imageSrc}
+        imageAlt={project.hero.imageAlt}
         actions={[
           {
             kind: "hash",
-            href: "#galeria",
-            label: "Ver galería",
+            href: project.hero.action.href as `#${string}`,
+            label: project.hero.action.label,
             variant: "outline",
           },
         ]}
       />
-      <PhotographySeriesSection items={index} counterText={counterText} />
+      <PhotographySeriesSection
+        items={navigationItems}
+        counterText={`${imageCount} imágenes · ${series.length} series · ${project.seriesNavigation.prompt}`}
+      />
       <PhotographyGallerySection series={series} />
       <FooterSection />
     </main>
