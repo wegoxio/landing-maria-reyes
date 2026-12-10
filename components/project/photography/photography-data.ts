@@ -22,12 +22,12 @@ export const PHOTO_SERIES_INDEX_FALLBACK: SeriesItem[] = [
   { id: "atacama-uyuni", name: "Atacama / Uyuni", href: "#atacama-uyuni" },
   { id: "japon-invierno", name: "Japón · Invierno", href: "#japon-invierno" },
   { id: "utah", name: "Utah", href: "#utah" },
-  { id: "cueva-fantasma", name: "Cueva del Fantasma", href: "#cueva-del-fantasma" },
+  { id: "cueva-fantasma", name: "Cueva del Fantasma", href: "#cueva-fantasma" },
   { id: "hawaii", name: "Hawaii", href: "#hawaii" },
   {
     id: "isla-pascua-patagonia",
     name: "Isla de Pascua / Patagonia",
-    href: "#isla-de-pascua-patagonia",
+    href: "#isla-pascua-patagonia",
   },
   { id: "turquia", name: "Turquía", href: "#turquia" },
 ];
