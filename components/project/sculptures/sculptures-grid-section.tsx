@@ -6,7 +6,6 @@ import { GradientRule } from "@/components/Common/gradient-rule";
 import { SculptureFlipCard } from "@/components/project/sculptures/sculpture-flip-card";
 import { SCULPTURE_FALLBACK_ITEMS } from "@/components/project/sculptures/sculpture-data";
 import type { SculptureItem } from "@/components/project/sculptures/sculpture-types";
-import sculptureData from "@/data/projects/sculptures.json";
 import projectPages from "@/data/projects/pages.json";
 import {
   Eyebrow,
@@ -24,9 +23,21 @@ interface SculpturesGridSectionProps {
   gradientRule?: ReactNode;
 }
 
-const DEFAULT_ITEMS = sculptureData as SculptureItem[];
-
+/*
+ * Los rótulos de la colección salen de `data/projects/pages.json`: son texto de
+ * la página, no del catálogo.
+ */
 const collection = projectPages.sculptures.collection;
+
+/*
+ * Los datos de cada ficha técnica vienen de los documentos originales del
+ * estudio. `dimensions` guarda alto, ancho y profundidad por separado para
+ * poder mostrarlos con su propia etiqueta al voltear la card.
+ *
+ * Cuando la colección llega del catálogo, la ficha técnica viene en los
+ * metadatos del producto; el respaldo de abajo es el de antes de que el
+ * catálogo fuera la fuente de verdad.
+ */
 const DEFAULT_LINES = [<span key="title">{collection.title}</span>];
 
 export function SculpturesGridSection({

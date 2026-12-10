@@ -41,26 +41,28 @@ function catalogRemotePatterns(): URL[] {
   return [...patterns.values()];
 }
 
+/**
+ * El bucket donde el catálogo guarda las imágenes de los productos.
+ *
+ * Se declara fijo además de los orígenes del entorno: es el destino por
+ * defecto del catálogo, así que tiene que funcionar aunque la instalación
+ * no declare `CATALOG_STORAGE_URL`.
+ */
+const CATALOG_BUCKET_PATTERN = {
+  protocol: "https",
+  hostname: "cataloguer-products-bucket.s3.eu-north-1.amazonaws.com",
+} as const;
+
 const nextConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "cataloguer-products-bucket.s3.eu-north-1.amazonaws.com",
-      },
-    ],
-  },
   experimental: {
     agentFeedback: true,
   },
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: catalogRemotePatterns(),
     /*
-     * El optimizador de imágenes **no** descarga de direcciones privadas: lo
-     * hace para que nadie convierta la web en un proxy contra la red
-     * interior (SSRF).
+     * `next/image` **no** descarga de direcciones privadas: lo hace para que
+     * nadie convierta la web en un proxy contra la red interior (SSRF).
      *
      * En desarrollo el catálogo se sirve en `localhost`, así que sin esta
      * permiso las imágenes del catálogo salen rotas con un `400`. Por eso se
@@ -68,6 +70,7 @@ const nextConfig: NextConfig = {
      * dominio público y la protección se queda puesta.
      */
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    remotePatterns: [...catalogRemotePatterns(), CATALOG_BUCKET_PATTERN],
   },
 };
 

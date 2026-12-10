@@ -8,12 +8,14 @@ import {
   MetaText,
   SectionTitle,
 } from "@/components/Typography/typography";
-import photographyData from "@/data/projects/photography.json";
+
+import { PHOTO_SERIES_FALLBACK } from "@/components/project/photography/photography-data";
 import type { PhotoSeries } from "@/components/project/photography/photography-types";
 
-export type { GalleryPhoto, PhotoSeries } from "@/components/project/photography/photography-types";
-
-const DEFAULT_SERIES_DATA = photographyData as PhotoSeries[];
+export type {
+  GalleryPhoto,
+  PhotoSeries,
+} from "@/components/project/photography/photography-types";
 
 interface PhotographyGallerySectionProps {
   series?: PhotoSeries[];
