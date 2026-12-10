@@ -285,15 +285,16 @@ pie de foto: «Araya . 02» va antes que «Araya . 10».
 
 ### La orientación de las fotos
 
-El metadato `orientation` del producto vale para **todas** sus imágenes. Cuando
-una serie mezcla verticales y horizontales, la orientación se marca **en la
-imagen**: basta con escribir `vertical` (o `horizontal`) en su texto
-alternativo o en su pie de foto. La web lo lee de ahí primero, y solo después
-mira el metadato del producto.
+La web lee **las medidas reales** de cada foto de la propia imagen —el ancho y
+el alto están en la cabecera del archivo— y la pinta con esa proporción. Una
+foto vertical se ve vertical y **completa**: no se recorta para encajar en un
+marco apaisado. No hace falta marcar nada en el panel.
 
-```
-altText:  "Araya . 04 · vertical"
-```
+Cuando las medidas no se pueden leer, la foto usa la proporción de respaldo
+(`orientation` del producto, o 4:3).
+
+El metadato `orientation` del producto sigue valiendo para todas sus imágenes,
+por si se quiere forzar una proporción sin tocar la foto.
 
 ### El pie de foto
 

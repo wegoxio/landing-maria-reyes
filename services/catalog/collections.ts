@@ -1,5 +1,8 @@
+import { cacheLife } from "next/cache";
+
 import { getCatalogCategoryTree, getCatalogProducts } from "./catalog";
 import { isCatalogConfigured } from "./client";
+import { fetchImageSize } from "./image-size";
 import { primaryCatalogImage, primaryCatalogImageUrl, resolveCatalogImageUrl } from "./images";
 import { metadataValue } from "./metadata";
 import type {
@@ -216,10 +219,28 @@ export async function getPhotographyContent(): Promise<PhotographyContent> {
       return fallbackPhotography();
     }
 
+    /*
+     * Las medidas de las fotos se leen **después** de todas las lecturas del
+     * catálogo, y nunca antes.
+     *
+     * El orden importa: las lecturas del catálogo están cacheadas y React, al
+     * prerenderizar, no admite una lectura cacheada que llegue cuando el
+     * prerenderizado ya ha terminado. Si las medidas se leen por el medio, la
+     * siguiente serie llega tarde y el prerenderizado falla.
+     */
+    const withSizes = await Promise.all(
+      series.map((item) => withImageSizes(item.photos)),
+    );
+
+    const finalSeries = series.map((item, index) => ({
+      ...item,
+      photos: withSizes[index],
+    }));
+
     return {
-      series,
-      index: toSeriesIndex(series),
-      counterText: buildCounterText(series),
+      series: finalSeries,
+      index: toSeriesIndex(finalSeries),
+      counterText: buildCounterText(finalSeries),
     };
   } catch (error) {
     console.error("[catalogo] No se pudo leer la galería de fotografía:", error);
@@ -340,9 +361,52 @@ async function readSeriesPhotos(
     );
   }
 
-  return photos.sort((a, b) =>
-    NATURAL_ORDER.compare(a.caption ?? "", b.caption ?? ""),
+  return withImageSizes(
+    photos.sort((a, b) =>
+      NATURAL_ORDER.compare(a.caption ?? "", b.caption ?? ""),
+    ),
   );
+}
+
+/**
+ * Las medidas reales de cada foto.
+ *
+ * El catálogo no las guarda, así que se leen de la propia imagen. Con ellas la
+ * foto se pinta con **su** proporción: una vertical se ve vertical, sin que
+ * le corten un trozo para que encaje en un marco apaisado.
+ *
+ * Las medidas se piden de seis en seis: son peticiones de red y no hace falta
+ * machacar al alojamiento con cien a la vez.
+ *
+ * La lectura está cacheada como las demás: es parte de la misma información
+ * del catálogo y tiene que durarla. Además, una lectura sin cachear dentro
+ * del render rompe el prerenderizado —React no admite esperas que no sean
+ * del catálogo en mitad de esa fase—, así que tiene que ir por el mismo
+ * camino que el resto.
+ */
+async function withImageSizes(photos: GalleryPhoto[]): Promise<GalleryPhoto[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+
+  const BATCH = 6;
+  const result: GalleryPhoto[] = [];
+
+  for (let index = 0; index < photos.length; index += BATCH) {
+    const batch = photos.slice(index, index + BATCH);
+    const sizes = await Promise.all(
+      batch.map((photo) => fetchImageSize(photo.src)),
+    );
+
+    batch.forEach((photo, position) => {
+      const size = sizes[position];
+
+      result.push(
+        size ? { ...photo, width: size.width, height: size.height } : photo,
+      );
+    });
+  }
+
+  return result;
 }
 
 /**

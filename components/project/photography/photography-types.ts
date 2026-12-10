@@ -24,6 +24,18 @@ export interface GalleryPhoto {
   alt: string;
   caption?: string;
   isVertical?: boolean;
+
+  /**
+   * El ancho y el alto reales de la foto, en píxeles.
+   *
+   * Vienen de la propia imagen: el catálogo no los guarda. Con ellos la foto se
+   * pinta con **su** proporción, sin recortarla para que encaje en un marco.
+   *
+   * `undefined` cuando no se han podido leer: entonces la foto usa la
+   * proporción de respaldo.
+   */
+  width?: number;
+  height?: number;
 }
 
 /**

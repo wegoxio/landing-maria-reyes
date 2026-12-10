@@ -66,12 +66,25 @@ export function PhotographyGallerySection({
                 {item.photos.map((photo, photoIndex) => {
                   const isVertical = photo.isVertical;
 
+                  /*
+                   * Con las medidas reales, el marco toma la proporción de la
+                   * foto: una vertical se ve vertical y no recortada. Sin
+                   * medidas —el respaldo, o una foto que no se ha podido
+                   * leer— se usa la proporción de siempre.
+                   */
+                  const hasSize = Boolean(photo.width && photo.height);
+
                   return (
                     <div key={photo.id} className="group flex flex-col">
                       <RevealImage
                         className={`w-full bg-black/3 ${
-                          isVertical ? "aspect-3/4" : "aspect-4/3"
+                          hasSize ? "" : isVertical ? "aspect-3/4" : "aspect-4/3"
                         }`}
+                        style={
+                          hasSize
+                            ? { aspectRatio: `${photo.width} / ${photo.height}` }
+                            : undefined
+                        }
                         delayMs={60 + (photoIndex % 4) * 40}
                       >
                         <Image
