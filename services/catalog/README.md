@@ -155,11 +155,27 @@ import { primaryCatalogImageUrl } from "@/services/catalog/images";
 const src = primaryCatalogImageUrl(product);
 ```
 
+### El origen de las imágenes
+
+`CATALOG_STORAGE_URL` dice en qué origen viven las imágenes cuando **no** es
+la propia API: un bucket, un CDN o el alojamiento que se esté usando. Es el
+**origen** —el dominio y el puerto—, no la dirección de una foto.
+
+```
+CATALOG_STORAGE_URL=https://i.imgur.com
+```
+
+Una imagen de un origen que no sea ni la API ni ese storage **no se enseña**:
+`resolveCatalogImageUrl` devuelve `null` y la foto se queda fuera. Si las
+imágenes cambian de sitio, se cambia esta variable y ya está.
+
 ### `next/image`
 
 `next/image` **no** acepta un origen que no esté en `images.remotePatterns`:
 lanza un error en vez de fallar en silencio. Como el origen de las imágenes
-depende del despliegue, hay que declararlo en `next.config.ts`.
+depende del despliegue, hay que declararlo en `next.config.ts` —y `next.config.ts`
+lo hace solo con los orígenes del entorno—, pero la lista tiene que incluir el
+mismo origen que `CATALOG_STORAGE_URL`.
 
 ---
 
@@ -237,28 +253,53 @@ Categoría «esculturas»
 
 Categoría «fotografía»
   ├─ Categoría «Araya»           ← una serie
-  │    └─ Producto «Araya 01»    ← una foto
+  │    └─ Producto «Araya»       ← una obra con sus fotos
   └─ Categoría «Paria»
        └─ Producto «Paria 01»    ← una foto
 ```
+
+Un producto puede traer **varias imágenes** —una obra con varias fotos— o
+**una sola** —un producto por foto—. Las dos formas se leen igual: **cada
+imagen de cada producto es una foto de la galería**. Una serie sin productos
+no sale ni en el índice ni en la galería: la web solo enseña lo que hay.
 
 | Lo que ve la web              | De dónde sale                                    |
 | ------------------------------ | ------------------------------------------------ |
 | Título de la obra o de la foto | `product.name`                                   |
 | Texto bajo el título           | `product.description`                            |
-| Foto                           | La imagen principal del producto                 |
+| Foto                           | Cada imagen del producto                         |
+| Pie de foto                    | El `caption` de la imagen                        |
+| Texto alternativo de la foto   | El `altText` de la imagen, o el pie de foto       |
 | Identificador y ancla          | `product.slug`                                   |
 | Ficha técnica de la escultura  | Los metadatos del producto                       |
 | Título de la serie             | El nombre de la categoría                        |
 | Subtítulo de la serie          | La descripción de la categoría                   |
 | Año de la serie                | El metadato `year` de la categoría               |
-| Fotos de una serie             | Los productos de esa categoría                   |
-| Orientación de una foto        | El metadato `orientation` del producto           |
+| Fotos de una serie             | Los productos de esa categoría, imagen a imagen  |
+| Orientación de una foto        | El `altText` o el `caption` de la imagen, o el metadato `orientation` del producto |
 
 El slug de las dos categorías tiene que ser `esculturas` y `fotografia`; se
 buscan en cualquier nivel del árbol, así que la tienda puede colgar donde
 quiera. Las fotos de una serie se piden por su categoría, y el orden es el del
-nombre del producto: «Araya 02» va antes que «Araya 10».
+pie de foto: «Araya . 02» va antes que «Araya . 10».
+
+### La orientación de las fotos
+
+El metadato `orientation` del producto vale para **todas** sus imágenes. Cuando
+una serie mezcla verticales y horizontales, la orientación se marca **en la
+imagen**: basta con escribir `vertical` (o `horizontal`) en su texto
+alternativo o en su pie de foto. La web lo lee de ahí primero, y solo después
+mira el metadato del producto.
+
+```
+altText:  "Araya . 04 · vertical"
+```
+
+### El pie de foto
+
+El pie es el `caption` de la imagen (`Araya . 01`). Si una imagen no tiene
+pie, la web lo construye con el nombre de la serie y el número que aparece al
+final del texto: `Araya · 01`.
 
 ### Los metadatos
 

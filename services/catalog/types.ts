@@ -35,6 +35,13 @@ export interface CatalogImage {
   /** Texto alternativo. `null` cuando no se escribió. */
   altText: string | null;
 
+  /**
+   * Pie de la imagen: el texto que se ve bajo la foto.
+   *
+   * `null` cuando no se escribió.
+   */
+  caption?: string | null;
+
   /** Orden dentro del producto. La primera es la que se enseña. */
   sortOrder: number;
 

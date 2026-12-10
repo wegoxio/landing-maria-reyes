@@ -205,6 +205,9 @@ const items = categoryPage?.items ?? [];
 
 /**
  * Busca una categoría por slug en cualquier nivel del árbol.
+ *
+ * La API devuelve las categorías **en plano**: cada una lleva su `parentId`.
+ * El árbol se arma aquí, igual que lo hace `services/catalog/catalog.ts`.
  */
 function findBySlug(nodes, slug) {
   for (const node of nodes) {
@@ -222,6 +225,13 @@ function findBySlug(nodes, slug) {
   return null;
 }
 
+/**
+ * Las categorías hijas de una categoría.
+ */
+function childrenOf(nodes, parentId) {
+  return nodes.filter((node) => node.parentId === parentId);
+}
+
 const sculptures = findBySlug(items, SCULPTURES_CATEGORY);
 const photography = findBySlug(items, PHOTOGRAPHY_CATEGORY);
 
@@ -230,20 +240,33 @@ console.log(`  · «${SCULPTURES_CATEGORY}»: ${sculptures ? "sí" : "NO ESTÁ"}
 console.log(`  · «${PHOTOGRAPHY_CATEGORY}»: ${photography ? "sí" : "NO ESTÁ"}`);
 
 if (photography) {
-  const series = photography.children ?? [];
+  const series = childrenOf(items, photography.id);
 
   console.log(`  · series (subcategorías de «${PHOTOGRAPHY_CATEGORY}»): ${series.length}`);
+
+  let totalFotos = 0;
 
   for (const serie of series) {
     const products = await call(
       `/public/catalog/products?categoryId=${encodeURIComponent(serie.id)}&limit=100`,
     );
     const page = dataOf(products.payload);
+    const items = page?.items ?? [];
+
+    /*
+     * Un producto puede traer varias imágenes: cada imagen es una foto de la
+     * galería. Las series sin productos no salen en la web.
+     */
+    const fotos = items.reduce((total, product) => total + (product.images?.length ?? 0), 0);
+
+    totalFotos += fotos;
 
     console.log(
-      `      ${String(serie.name).padEnd(28)} ${String(page?.items?.length ?? 0).padStart(3)} fotos`,
+      `      ${String(serie.name).padEnd(28)} ${String(items.length).padStart(3)} productos · ${String(fotos).padStart(3)} fotos`,
     );
   }
+
+  console.log(`      ${"TOTAL".padEnd(28)} ${"".padStart(3)}           · ${String(totalFotos).padStart(3)} fotos`);
 }
 
 if (sculptures) {

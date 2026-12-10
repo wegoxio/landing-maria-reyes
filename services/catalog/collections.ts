@@ -1,8 +1,13 @@
 import { getCatalogCategoryTree, getCatalogProducts } from "./catalog";
 import { isCatalogConfigured } from "./client";
-import { primaryCatalogImage, primaryCatalogImageUrl } from "./images";
+import { primaryCatalogImage, primaryCatalogImageUrl, resolveCatalogImageUrl } from "./images";
 import { metadataValue } from "./metadata";
-import type { CatalogCategory, CatalogCategoryNode, CatalogProduct } from "./types";
+import type {
+  CatalogCategory,
+  CatalogCategoryNode,
+  CatalogImage,
+  CatalogProduct,
+} from "./types";
 import { SCULPTURE_FALLBACK_ITEMS } from "@/components/project/sculptures/sculpture-data";
 import type {
   SculptureItem,
@@ -29,10 +34,14 @@ import type {
  *
  * Categoría «fotografía»
  *   ├─ Categoría «Araya»      ← una serie
- *   │    └─ Producto «Araya 01»  ← una foto
+ *   │    └─ Producto «Araya»   ← una obra con sus fotos
  *   └─ Categoría «Paria»
- *        └─ Producto «Paria 01»  ← una foto
+ *        └─ Producto «Paria 01» ← una foto
  * ```
+ *
+ * Un producto puede traer **varias imágenes** —una obra con varias fotos— o
+ * **una sola** —un producto por foto—. Las dos formas se leen igual: cada
+ * imagen es una foto de la galería.
  *
  * El nombre de la categoría del producto es el texto de la obra; su
  * descripción es el texto que se ve bajo el título; su imagen principal es
@@ -259,12 +268,15 @@ function findCategoryBySlug(
 }
 
 /**
- * Los productos de una serie, ordenados como se ven.
+ * Los productos de una serie, aplanados en fotos.
  *
- * El orden es el del nombre del producto: «Araya 02» va antes que «Araya
- * 10», que es como se ven las fotos hoy. La API ordena por texto —«Araya 10»
- * iría antes que «Araya 02»—, así que el orden se vuelve a poner aquí con una
- * comparación que entiende los números.
+ * Un producto del catálogo puede traer **varias imágenes** —una obra con
+ * varias fotos— o **una sola** —un producto por foto—. Aquí las dos formas
+ * se leen igual: **cada imagen es una foto de la galería**.
+ *
+ * El orden es el de los productos y, dentro de cada producto, el de sus
+ * imágenes. Como los pies llevan el número («Araya . 01»), ordenar por el pie
+ * devuelve el orden natural: «Araya . 02» antes que «Araya . 10».
  */
 async function readSeriesPhotos(
   seriesCategory: CatalogCategoryNode,
@@ -280,10 +292,77 @@ async function readSeriesPhotos(
     return [];
   }
 
-  return page.items
-    .map((product) => toGalleryPhoto(product, seriesCategory.name))
-    .filter((photo): photo is GalleryPhoto => photo !== null)
-    .sort((a, b) => NATURAL_ORDER.compare(a.id, b.id));
+  const photos: GalleryPhoto[] = [];
+
+  for (const product of page.items) {
+    const images = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder);
+
+    for (const [index, image] of images.entries()) {
+      const src = resolveCatalogImageUrl(image.imageUrl);
+
+      if (!src) {
+        continue;
+      }
+
+      const number =
+        photoNumber(image.caption) ??
+        photoNumber(product.name) ??
+        String(index + 1).padStart(2, "0");
+
+      const caption =
+        image.caption?.trim() ||
+        metadataValue(product.metadata, "caption")?.trim() ||
+        `${seriesCategory.name} · ${number}`;
+
+      photos.push({
+        id: image.id,
+        src,
+        alt: image.altText?.trim() || caption,
+        caption,
+        isVertical: photoOrientation(image, product) === "vertical",
+      });
+    }
+  }
+
+  return photos.sort((a, b) =>
+    NATURAL_ORDER.compare(a.caption ?? "", b.caption ?? ""),
+  );
+}
+
+/**
+ * La orientación de una foto.
+ *
+ * Se busca primero en la propia imagen —su texto alternativo o su pie— y, si
+ * no dice nada, en los metadatos del producto. Así una serie puede tener
+ * fotos verticales y horizontales dentro del mismo producto: basta con
+ * escribir «vertical» en el texto alternativo o en el pie de esa imagen.
+ */
+function photoOrientation(
+  image: CatalogImage,
+  product: CatalogProduct,
+): string | undefined {
+  const text = `${image.altText ?? ""} ${image.caption ?? ""}`.toLowerCase();
+
+  if (text.includes("vertical")) {
+    return "vertical";
+  }
+
+  if (text.includes("horizontal")) {
+    return "horizontal";
+  }
+
+  return metadataValue(product.metadata, "orientation");
+}
+
+/**
+ * El número de una foto, si aparece al final de un texto.
+ *
+ * «Araya . 01» → `01`; «Araya 10» → `10`; «Araya» → `undefined`.
+ */
+function photoNumber(text: string | null | undefined): string | undefined {
+  const match = text?.match(/(\d{1,3})\s*$/);
+
+  return match ? match[1].padStart(2, "0") : undefined;
 }
 
 /**
@@ -348,59 +427,16 @@ function toTechnicalSheet(
 }
 
 /**
- * Un producto del catálogo como foto de una serie.
- *
- * `null` cuando el producto no tiene imagen: una foto sin archivo no se
- * puede pintar.
- */
-function toGalleryPhoto(
-  product: CatalogProduct,
-  seriesTitle: string,
-): GalleryPhoto | null {
-  const src = primaryCatalogImageUrl(product);
-
-  if (!src) {
-    return null;
-  }
-
-  const number = photoNumber(product.name);
-  const orientation = metadataValue(product.metadata, "orientation");
-
-  /*
-   * El pie de foto es el que trae el catálogo, si lo trae: es el texto que
-   * el estudio escribió para esa foto. Sólo cuando no hay ninguno se
-   * construye con el título de la serie y el número.
-   */
-  const caption = metadataValue(product.metadata, "caption");
-
-  return {
-    id: product.slug,
-    src,
-    alt: primaryImageAlt(product) ?? `${seriesTitle} ${number}`,
-    caption: caption ?? `${seriesTitle} · ${number}`,
-    isVertical: orientation?.toLowerCase() === "vertical",
-  };
-}
-
-/**
- * El número de una foto dentro de su serie.
- *
- * Se busca al final del nombre del producto —«Araya 01»→ `01`— y, si no lo
- * hay, se usa el orden en que llegaron.
- */
-function photoNumber(name: string, fallback = "01"): string {
-  const match = name.match(/(\d{1,3})\s*$/);
-
-  return match ? match[1].padStart(2, "0") : fallback;
-}
-
-/**
  * El texto alternativo de la imagen principal de un producto.
+ *
+ * Un texto vacío **no** es un texto alternativo: se trata como si no lo
+ * hubiera, para que quien lee la pantalla o el lector de pantalla reciba
+ * siempre algo que describir.
  */
 function primaryImageAlt(product: CatalogProduct): string | undefined {
-  const image = primaryCatalogImage(product);
+  const alt = primaryCatalogImage(product)?.altText?.trim();
 
-  return image?.altText ?? undefined;
+  return alt ? alt : undefined;
 }
 
 /**
@@ -446,10 +482,14 @@ function toSeriesIndex(series: PhotoSeries[]): SeriesItem[] {
 /**
  * El contador que se ve sobre el índice.
  *
- * `120 imágenes · 10 series · Selecciona un destino para explorar la galería.`
+ * `96 imágenes · 10 series · Selecciona un destino para explorar la galería.`
+ *
+ * El número sale de los datos: ni las fotos ni las series están escritas a
+ * mano, así que el contador no puede quedarse desfasado.
  */
 function buildCounterText(series: PhotoSeries[]): string {
   const photos = series.reduce((total, item) => total + item.photos.length, 0);
+  const seriesLabel = series.length === 1 ? "serie" : "series";
 
-  return `${photos} imágenes · ${series.length} series · Selecciona un destino para explorar la galería.`;
+  return `${photos} imágenes · ${series.length} ${seriesLabel} · Selecciona un destino para explorar la galería.`;
 }
