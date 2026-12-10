@@ -1,57 +1,29 @@
 import type { NextConfig } from "next";
 
 /**
- * Los orígenes remotos que `next/image` puede optimizar.
+ * El origen de la API.
  *
- * Las imágenes del catálogo las sirve la API, o la storage cuando las hay.
- * `next/image` no acepta un origen que no esté declarado: lanza un error en
- * vez de fallar en silencio, así que hace falta declararlo.
- *
- * Los orígenes salen del entorno, que es donde la instalación dice dónde
- * vive cada cosa. Se declaran con `/**` porque las imágenes pueden estar en
- * cualquier carpeta de la storage.
- *
- * Del origen se queda **sólo el dominio y el puerto**: las imágenes no
- * cuelgan del prefijo de las rutas de la API (`/api/v1`), sino de la raíz
- * (`/static/product-images/...`), y un patrón con el prefijo dentro
- * rechazaría justo las imágenes que hay que enseñar.
+ * Se declara aparte porque es el origen que sirve las imágenes con ruta
+ * relativa (`/static/product-images/...`): la web les pone este delante para
+ * que el navegador las encuentre.
  */
-function catalogRemotePatterns(): URL[] {
-  const origins = [
-    process.env.CATALOG_API_URL,
-    process.env.CATALOG_STORAGE_URL,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value));
+function catalogApiOrigin(): URL[] {
+  const origin = process.env.CATALOG_API_URL?.trim();
 
-  const patterns = new Map<string, URL>();
-
-  for (const origin of origins) {
-    try {
-      const pattern = new URL(`${new URL(origin).origin}/**`);
-
-      patterns.set(pattern.href, pattern);
-    } catch {
-      console.warn(
-        `[next.config] "${origin}" no es una dirección válida y se ha descartado de remotePatterns.`,
-      );
-    }
+  if (!origin) {
+    return [];
   }
 
-  return [...patterns.values()];
-}
+  try {
+    return [new URL(`${new URL(origin).origin}/**`)];
+  } catch {
+    console.warn(
+      `[next.config] "${origin}" no es una dirección válida y se ha descartado de remotePatterns.`,
+    );
 
-/**
- * El bucket donde el catálogo guarda las imágenes de los productos.
- *
- * Se declara fijo además de los orígenes del entorno: es el destino por
- * defecto del catálogo, así que tiene que funcionar aunque la instalación
- * no declare `CATALOG_STORAGE_URL`.
- */
-const CATALOG_BUCKET_PATTERN = {
-  protocol: "https",
-  hostname: "cataloguer-products-bucket.s3.eu-north-1.amazonaws.com",
-} as const;
+    return [];
+  }
+}
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -70,7 +42,22 @@ const nextConfig: NextConfig = {
      * dominio público y la protección se queda puesta.
      */
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
-    remotePatterns: [...catalogRemotePatterns(), CATALOG_BUCKET_PATTERN],
+    remotePatterns: [
+      /*
+       * El catálogo manda: si dice que una foto está en una dirección, esa
+       * foto se enseña. Las imágenes pueden vivir en un CDN hoy y en el bucket
+       * de la plataforma mañana, así que se permite cualquier origen http(s)
+       * en vez de una lista que hay que mantener al día.
+       *
+       * Las direcciones no vienen de quien visitante, sino del panel de la
+       * tienda, así que el optimizador no se convierte en un proxy abierto. Y
+       * lo que sigue bloqueando el acceso a la red interna es Next, no esta
+       * lista.
+       */
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "**" },
+      ...catalogApiOrigin(),
+    ],
   },
 };
 

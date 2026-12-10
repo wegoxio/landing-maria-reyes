@@ -189,7 +189,7 @@ console.log("------------------------------");
 console.log(`  CATALOG_API_URL      ${baseUrl ?? "(sin definir)"}`);
 console.log(`  CATALOG_API_KEY      ${apiKey ? `${apiKey.slice(0, 8)}…` : "(sin definir)"}`);
 console.log(`  CATALOG_HOST         ${host || "(vacío: el host sale de la URL)"}`);
-console.log(`  CATALOG_STORAGE_URL  ${env.CATALOG_STORAGE_URL || "(vacío: las imágenes las sirve la API)"}`);
+console.log(`  imágenes             se cargan de la dirección que traiga el catálogo`);
 
 const categories = await call("/public/catalog/categories?limit=100");
 

@@ -33,7 +33,6 @@ Dos comodidades sobre las rutas de la API:
 CATALOG_API_URL=http://localhost:3000/api/v1   # con el prefijo de las rutas
 CATALOG_API_KEY=wgc_...                        # la clave de la tienda
 CATALOG_HOST=tienda.com                        # sólo si la API no está ahí
-CATALOG_STORAGE_URL=                           # sólo si las imágenes están fuera
 ```
 
 Ninguna lleva el prefijo `NEXT_PUBLIC_`: la clave es una credencial de lectura
@@ -157,25 +156,26 @@ const src = primaryCatalogImageUrl(product);
 
 ### El origen de las imágenes
 
-`CATALOG_STORAGE_URL` dice en qué origen viven las imágenes cuando **no** es
-la propia API: un bucket, un CDN o el alojamiento que se esté usando. Es el
-**origen** —el dominio y el puerto—, no la dirección de una foto.
+No hay que declarar ningún origen: **el catálogo manda**. Si dice que una foto
+está en una dirección, la web la enseña. Las imágenes pueden vivir en un CDN
+hoy y en el bucket de la plataforma mañana, y la web no se entera.
 
-```
-CATALOG_STORAGE_URL=https://i.imgur.com
-```
-
-Una imagen de un origen que no sea ni la API ni ese storage **no se enseña**:
-`resolveCatalogImageUrl` devuelve `null` y la foto se queda fuera. Si las
-imágenes cambian de sitio, se cambia esta variable y ya está.
+Lo único que hay que resolver es la ruta relativa: cuando la API sirve los
+archivos con una ruta (`/static/product-images/...`), hay que poner delante el
+origen de la API, que es lo que hace `resolveCatalogImageUrl`.
 
 ### `next/image`
 
 `next/image` **no** acepta un origen que no esté en `images.remotePatterns`:
-lanza un error en vez de fallar en silencio. Como el origen de las imágenes
-depende del despliegue, hay que declararlo en `next.config.ts` —y `next.config.ts`
-lo hace solo con los orígenes del entorno—, pero la lista tiene que incluir el
-mismo origen que `CATALOG_STORAGE_URL`.
+lanza un error en vez de fallar en silencio. Como las imágenes del catálogo
+pueden venir de cualquier sitio, `next.config.ts` permite cualquier origen
+`http(s)` —con el patrón `hostname: "**"`— y declara además el origen de la
+API, que es el que sirve las rutas relativas.
+
+Las direcciones del catálogo no vienen de quien visitante, sino del panel de
+la tienda, así que el optimizador no se convierte en un proxy abierto. Y lo
+que sigue bloqueando el acceso a la red interior es Next: el optimizador no
+descarga de direcciones privadas en producción.
 
 ---
 

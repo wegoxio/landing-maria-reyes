@@ -67,14 +67,6 @@ export interface CatalogConfig {
    * y el `Host` sale solo de la URL.
    */
   host?: string;
-
-  /**
-   * El origen de las imágenes cuando viven fuera de la API (bucket o CDN).
-   *
-   * Vacío cuando la storage es local, y entonces las imágenes se sirven
-   * desde el propio origen de la API.
-   */
-  storageOrigin?: string;
 }
 
 /**
@@ -189,13 +181,11 @@ function readConfig(): CatalogConfig {
   }
 
   const host = process.env.CATALOG_HOST?.trim();
-  const storageUrl = process.env.CATALOG_STORAGE_URL?.trim();
 
   return {
     baseUrl: baseUrl.replace(/\/+$/, ""),
     apiKey,
     host: host || undefined,
-    storageOrigin: storageUrl ? (originOf(storageUrl) ?? undefined) : undefined,
   };
 }
 
@@ -495,16 +485,6 @@ export async function catalogFetch<T>(
 }
 
 /**
- * La configuración que el resto del módulo necesita leer.
- *
- * Se expone aparte porque la resolución de las imágenes necesita el origen
- * de la API, y esa función no hace peticiones.
- */
-export function readCatalogConfig(): CatalogConfig {
-  return readConfig();
-}
-
-/**
  * Si el catálogo está configurado en esta instalación.
  *
  * No lanza a propósito: una instalación sin clave es una instalación **sin
@@ -520,21 +500,17 @@ export function isCatalogConfigured(): boolean {
 }
 
 /**
- * Los orígenes de la API y de la storage.
+ * El origen de la API.
  *
- * A diferencia de `readCatalogConfig`, esto **no** exige la clave de la API:
- * resolver una dirección de imagen no es una llamada, y no tiene por qué
- * depender de un secreto que esa función no usa.
+ * No exige la clave de la API: resolver una dirección de imagen no es una
+ * llamada, y no tiene por qué depender de un secreto que esta función no usa.
  */
 export function readCatalogOrigins(): {
   apiOrigin: string | null;
-  storageOrigin: string | null;
 } {
   const baseUrl = process.env.CATALOG_API_URL?.trim();
-  const storageUrl = process.env.CATALOG_STORAGE_URL?.trim();
 
   return {
     apiOrigin: baseUrl ? originOf(baseUrl) : null,
-    storageOrigin: storageUrl ? originOf(storageUrl) : null,
   };
 }

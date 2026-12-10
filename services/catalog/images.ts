@@ -17,14 +17,16 @@ import { readCatalogOrigins } from "./client";
 /**
  * Resuelve la dirección de una imagen del catálogo.
  *
- * @returns La dirección absoluta de la imagen, o `null` cuando no hay imagen
- *   o cuando la dirección apunta a un origen que no es el de la API ni el de
- *   la storage declarada.
+ * El catálogo manda: si dice que la foto está en una dirección, la foto se
+ * enseña. No hay lista de orígenes que mantener, así que cambiar de
+ * alojamiento —de un CDN al bucket de la plataforma— no obliga a tocar la web
+ * ni a redesplegar.
  *
- *   `null` a propósito: una dirección de un tercero no se devuelve. Los
- *   archivos del catálogo vienen de la API, de la storage y de ningún otro
- *   sitio, así que la web no pone en sus páginas una dirección de un
- *   desconocido.
+ * @returns La dirección absoluta de la imagen, o `null` cuando no hay imagen
+ *   o cuando la dirección no se puede entender.
+ *
+ *   Sólo se aceptan `http` y `https`: cualquier otro esquema —`data:`,
+ *   `javascript:`— no es una imagen que se pueda enseñar en una web.
  */
 export function resolveCatalogImageUrl(
   imageUrl: string | null | undefined,
@@ -39,7 +41,7 @@ export function resolveCatalogImageUrl(
     return null;
   }
 
-  const { apiOrigin, storageOrigin } = readCatalogOrigins();
+  const { apiOrigin } = readCatalogOrigins();
 
   // Una dirección sin esquema es una ruta de la API: se le pone su origen.
   if (!/^[a-z][a-z0-9+.-]*:/i.test(path)) {
@@ -58,15 +60,12 @@ export function resolveCatalogImageUrl(
     return null;
   }
 
-  if (apiOrigin && url.origin === apiOrigin) {
-    return url.toString();
+  // Sólo `http` y `https`: lo demás no es una imagen que se pueda enseñar.
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return null;
   }
 
-  if (storageOrigin && url.origin === storageOrigin) {
-    return url.toString();
-  }
-
-  return null;
+  return url.toString();
 }
 
 /**

@@ -1,5 +1,5 @@
 import { getCatalogCategoryTree, getCatalogProducts } from "./catalog";
-import { isCatalogConfigured, originOf } from "./client";
+import { isCatalogConfigured } from "./client";
 import { primaryCatalogImage, primaryCatalogImageUrl, resolveCatalogImageUrl } from "./images";
 import { metadataValue } from "./metadata";
 import type {
@@ -294,8 +294,8 @@ async function readSeriesPhotos(
 
   const photos: GalleryPhoto[] = [];
 
-  /** Los orígenes de las imágenes que no se han podido resolver. */
-  const origenesDescartados = new Set<string>();
+  /** Las imágenes que no se han podido resolver. */
+  let descartadas = 0;
 
   for (const product of page.items) {
     const images = [...product.images].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -304,7 +304,7 @@ async function readSeriesPhotos(
       const src = resolveCatalogImageUrl(image.imageUrl);
 
       if (!src) {
-        origenesDescartados.add(originOf(image.imageUrl) ?? image.imageUrl);
+        descartadas += 1;
 
         continue;
       }
@@ -330,14 +330,13 @@ async function readSeriesPhotos(
   }
 
   /*
-   * Las imágenes que viven en un origen que no es ni la API ni la storage
-   * declarada se quedan fuera: la web no enseña direcciones de un
-   * desconocido. Cuando pasa, el motivo se dice con nombre y apellidos,
-   * porque si no parece que la galería está vacía sin explicación.
+   * Sólo se quedan fuera imágenes cuya dirección no se puede usar: vacía,
+   * inválida o de un esquema que no es `http`/`https`. Cuando pasa, el motivo
+   * se dice, porque si no parece que la galería está vacía sin explicación.
    */
-  if (origenesDescartados.size > 0) {
+  if (descartadas > 0) {
     console.warn(
-      `[catalogo] Las imágenes de «${seriesCategory.name}» están en un origen que la web no conoce (${[...origenesDescartados].join(", ")}) y se han quedado fuera. Revisa CATALOG_STORAGE_URL: ahí va el origen de las imágenes.`,
+      `[catalogo] ${descartadas} imágenes de «${seriesCategory.name}» tienen una dirección que la web no puede usar (vacía, inválida o de un esquema que no es http/https) y se han quedado fuera.`,
     );
   }
 
