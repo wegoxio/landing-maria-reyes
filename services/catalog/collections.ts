@@ -88,6 +88,15 @@ const NATURAL_ORDER = new Intl.Collator("es", {
 });
 
 /**
+ * El perfil de caché de la colección del estudio.
+ *
+ * El catálogo cambia unas pocas veces al día, así que la entrada se refresca
+ * cada minuto y se tira a los cinco: una obra publicada se ve pronto y un
+ * catálogo que estaba caído se recupera solo.
+ */
+const CATALOG_CACHE_LIFE = { stale: 30, revalidate: 60, expire: 300 };
+
+/**
  * El contenido de la sección de fotografía.
  */
 export interface PhotographyContent {
@@ -108,6 +117,9 @@ export interface PhotographyContent {
  *   se puede leer o no trae la categoría de las esculturas.
  */
 export async function getSculptureItems(): Promise<SculptureItem[]> {
+  "use cache";
+  cacheLife(CATALOG_CACHE_LIFE);
+
   if (!isCatalogConfigured()) {
     console.warn(
       "[catalogo] El catálogo no está configurado: se pintan las esculturas de respaldo.",
@@ -174,6 +186,9 @@ export async function getSculptureItems(): Promise<SculptureItem[]> {
  *   catálogo no se puede leer o no trae la categoría de la fotografía.
  */
 export async function getPhotographyContent(): Promise<PhotographyContent> {
+  "use cache";
+  cacheLife(CATALOG_CACHE_LIFE);
+
   if (!isCatalogConfigured()) {
     console.warn(
       "[catalogo] El catálogo no está configurado: se pinta la galería de respaldo.",
@@ -378,35 +393,41 @@ async function readSeriesPhotos(
  * Las medidas se piden de seis en seis: son peticiones de red y no hace falta
  * machacar al alojamiento con cien a la vez.
  *
- * La lectura está cacheada como las demás: es parte de la misma información
- * del catálogo y tiene que durarla. Además, una lectura sin cachear dentro
- * del render rompe el prerenderizado —React no admite esperas que no sean
- * del catálogo en mitad de esa fase—, así que tiene que ir por el mismo
- * camino que el resto.
+ * Esto va **dentro** de la lectura cacheada de la colección, así que no es
+ * una segunda lectura cacheada: es parte de la misma. Y si falla —porque la
+ * imagen no se puede leer o porque el servicio va lento— se devuelve lo que
+ * había, sin medidas. Una foto sin medidas es una foto recortada; una galería
+ * que se cae y se convierte en el respaldo es mucho peor.
  */
 async function withImageSizes(photos: GalleryPhoto[]): Promise<GalleryPhoto[]> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+  try {
+    const BATCH = 6;
+    const result: GalleryPhoto[] = [];
 
-  const BATCH = 6;
-  const result: GalleryPhoto[] = [];
+    for (let index = 0; index < photos.length; index += BATCH) {
+      const batch = photos.slice(index, index + BATCH);
+      const sizes = await Promise.all(
+        batch.map((photo) => fetchImageSize(photo.src)),
+      );
 
-  for (let index = 0; index < photos.length; index += BATCH) {
-    const batch = photos.slice(index, index + BATCH);
-    const sizes = await Promise.all(
-      batch.map((photo) => fetchImageSize(photo.src)),
+      batch.forEach((photo, position) => {
+        const size = sizes[position];
+
+        result.push(
+          size ? { ...photo, width: size.width, height: size.height } : photo,
+        );
+      });
+    }
+
+    return result;
+  } catch (error) {
+    console.warn(
+      "[catalogo] No se pudieron leer las medidas de las fotos: se pintan con la proporción de respaldo.",
+      error,
     );
 
-    batch.forEach((photo, position) => {
-      const size = sizes[position];
-
-      result.push(
-        size ? { ...photo, width: size.width, height: size.height } : photo,
-      );
-    });
+    return photos;
   }
-
-  return result;
 }
 
 /**
