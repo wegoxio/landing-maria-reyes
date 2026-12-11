@@ -61,6 +61,18 @@ export function SculptureFlipCard({
   const isFlipped = flippedId === item.id;
   const sheet = item.technicalSheet;
 
+  /*
+   * Cada dato de la ficha se muestra sólo si está: una ficha del catálogo
+   * puede venir con una parte y sin otra, y una línea vacía no dice nada.
+   */
+  const dimensions = sheet
+    ? [
+        sheet.dimensions.height && `Alto ${sheet.dimensions.height}`,
+        sheet.dimensions.width && `Ancho ${sheet.dimensions.width}`,
+        sheet.dimensions.depth && `Profundidad ${sheet.dimensions.depth}`,
+      ].filter((value): value is string => Boolean(value))
+    : [];
+
   return (
     <article id={item.id} className="flip-card relative flex h-full flex-col">
       <div
@@ -137,42 +149,49 @@ export function SculptureFlipCard({
 
           {sheet ? (
             <dl className="mt-6 flex flex-col gap-5">
-              <div>
-                <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
-                  Dimensiones
-                </dt>
-                <dd className="mt-1.5 text-body leading-[1.6] text-paper">
-                  Alto {sheet.dimensions.height} · Ancho {sheet.dimensions.width}{" "}
-                  · Profundidad {sheet.dimensions.depth}
-                </dd>
-              </div>
+              {dimensions.length > 0 && (
+                <div>
+                  <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
+                    Dimensiones
+                  </dt>
+                  <dd className="mt-1.5 text-body leading-[1.6] text-paper">
+                    {dimensions.join(" · ")}
+                  </dd>
+                </div>
+              )}
 
-              <div>
-                <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
-                  Material
-                </dt>
-                <dd className="mt-1.5 text-body leading-[1.6] text-paper">
-                  {sheet.material}
-                </dd>
-              </div>
+              {sheet.material && (
+                <div>
+                  <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
+                    Material
+                  </dt>
+                  <dd className="mt-1.5 text-body leading-[1.6] text-paper">
+                    {sheet.material}
+                  </dd>
+                </div>
+              )}
 
-              <div>
-                <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
-                  Técnica
-                </dt>
-                <dd className="mt-1.5 text-body leading-[1.6] text-paper">
-                  {sheet.technique}
-                </dd>
-              </div>
+              {sheet.technique && (
+                <div>
+                  <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
+                    Técnica
+                  </dt>
+                  <dd className="mt-1.5 text-body leading-[1.6] text-paper">
+                    {sheet.technique}
+                  </dd>
+                </div>
+              )}
 
-              <div>
-                <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
-                  Año
-                </dt>
-                <dd className="mt-1.5 text-body leading-[1.6] text-paper">
-                  {sheet.year}
-                </dd>
-              </div>
+              {sheet.year && (
+                <div>
+                  <dt className="font-label text-label tracking-[0.2em] text-paper/55 uppercase">
+                    Año
+                  </dt>
+                  <dd className="mt-1.5 text-body leading-[1.6] text-paper">
+                    {sheet.year}
+                  </dd>
+                </div>
+              )}
             </dl>
           ) : null}
 

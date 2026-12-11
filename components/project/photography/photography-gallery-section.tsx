@@ -8,19 +8,21 @@ import {
   MetaText,
   SectionTitle,
 } from "@/components/Typography/typography";
-import photographyData from "@/data/projects/photography.json";
+
+import { PHOTO_SERIES_FALLBACK } from "@/components/project/photography/photography-data";
 import type { PhotoSeries } from "@/components/project/photography/photography-types";
 
-export type { GalleryPhoto, PhotoSeries } from "@/components/project/photography/photography-types";
-
-const DEFAULT_SERIES_DATA = photographyData as PhotoSeries[];
+export type {
+  GalleryPhoto,
+  PhotoSeries,
+} from "@/components/project/photography/photography-types";
 
 interface PhotographyGallerySectionProps {
   series?: PhotoSeries[];
 }
 
 export function PhotographyGallerySection({
-  series = DEFAULT_SERIES_DATA,
+  series = PHOTO_SERIES_FALLBACK,
 }: PhotographyGallerySectionProps) {
   return (
     <div className="w-full">
@@ -64,12 +66,25 @@ export function PhotographyGallerySection({
                 {item.photos.map((photo, photoIndex) => {
                   const isVertical = photo.isVertical;
 
+                  /*
+                   * Con las medidas reales, el marco toma la proporción de la
+                   * foto: una vertical se ve vertical y no recortada. Sin
+                   * medidas —el respaldo, o una foto que no se ha podido
+                   * leer— se usa la proporción de siempre.
+                   */
+                  const hasSize = Boolean(photo.width && photo.height);
+
                   return (
                     <div key={photo.id} className="group flex flex-col">
                       <RevealImage
                         className={`w-full bg-black/3 ${
-                          isVertical ? "aspect-3/4" : "aspect-4/3"
+                          hasSize ? "" : isVertical ? "aspect-3/4" : "aspect-4/3"
                         }`}
+                        style={
+                          hasSize
+                            ? { aspectRatio: `${photo.width} / ${photo.height}` }
+                            : undefined
+                        }
                         delayMs={60 + (photoIndex % 4) * 40}
                       >
                         <Image

@@ -7,14 +7,15 @@ import {
   LeadText,
   SectionTitle,
 } from "@/components/Typography/typography";
-import photographyData from "@/data/projects/photography.json";
 import projectPages from "@/data/projects/pages.json";
 
-export interface SeriesItem {
-  id: string;
-  name: string;
-  href: string; // Enlace hacia la serie o galería específica
-}
+import {
+  PHOTO_SERIES_FALLBACK,
+  PHOTO_SERIES_INDEX_FALLBACK,
+} from "@/components/project/photography/photography-data";
+import type { SeriesItem } from "@/components/project/photography/photography-types";
+
+export type { SeriesItem } from "@/components/project/photography/photography-types";
 
 interface PhotographySeriesSectionProps {
   id?: string;
@@ -24,25 +25,29 @@ interface PhotographySeriesSectionProps {
   items?: SeriesItem[];
 }
 
-const DEFAULT_ITEMS: SeriesItem[] = photographyData.map(({ id, title }) => ({
-  id,
-  name: title,
-  href: `#${id}`,
-}));
-
+/*
+ * Los rótulos de la sección salen de `data/projects/pages.json`: son texto de
+ * la página, no del catálogo, y así se editan en un solo sitio.
+ */
 const navigation = projectPages.photography.seriesNavigation;
-const totalImages = photographyData.reduce(
+
+/*
+ * El contador del respaldo se calcula con los datos de respaldo, para que el
+ * número de fotos y de series siga siendo el de verdad.
+ */
+const fallbackPhotos = PHOTO_SERIES_FALLBACK.reduce(
   (total, series) => total + series.photos.length,
   0,
 );
+
 const DEFAULT_LINES = [<span key="1">{navigation.title}</span>];
 
 export function PhotographySeriesSection({
   id = navigation.id,
   breadcrumb = navigation.breadcrumb,
   title = DEFAULT_LINES,
-  counterText = `${totalImages} imágenes · ${photographyData.length} series · ${navigation.prompt}`,
-  items = DEFAULT_ITEMS,
+  counterText = `${fallbackPhotos} imágenes · ${PHOTO_SERIES_FALLBACK.length} series · ${navigation.prompt}`,
+  items = PHOTO_SERIES_INDEX_FALLBACK,
 }: PhotographySeriesSectionProps) {
   return (
     <section id={id} className="w-full bg-white pt-12 pb-20 md:pt-16 md:pb-28">

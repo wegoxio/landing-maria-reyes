@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { observeReveal } from "./observe-reveal";
 
 type RevealImageProps = {
   children: React.ReactNode;
   /** Clases del marco: es el que recorta y el que aporta el tamaño. */
   className?: string;
+  /**
+   * Estilo del marco.
+   *
+   * Sirve para darle una proporción concreta —la de la propia foto, por
+   * ejemplo— cuando no se puede expresar con una clase.
+   */
+  style?: CSSProperties;
   /** Clases de la capa interior, la que asciende desde abajo. */
   innerClassName?: string;
   /** Retardo del escalonado, en milisegundos. */
@@ -31,6 +38,7 @@ type RevealImageProps = {
 export function RevealImage({
   children,
   className = "",
+  style,
   innerClassName = "",
   delayMs = 0,
 }: RevealImageProps) {
@@ -73,6 +81,7 @@ export function RevealImage({
     <div
       ref={frameRef}
       className={`reveal-image relative overflow-hidden ${className}`}
+      style={style}
     >
       <div
         className={`reveal-image__inner absolute inset-0 ${stateClass} ${innerClassName}`}
